@@ -70,7 +70,16 @@ TOOL_REGISTRY: Dict[str, Callable[..., str]] = {
 # ==========================
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """
+You are a helpful assistant with access to the following tool:
+tool: "output_every_func_return_type"
+description: Returns a list of all top-level functions and their return types in a file
+args: {"file_path": "string"}
+
+When the user asks to call the tool, you must respond only with a JSON object in this format:
+{"tool": "tool_name", "args": {"arg_name": "value"}}
+Do not include any other text
+"""
 
 
 def resolve_path(p: str) -> str:

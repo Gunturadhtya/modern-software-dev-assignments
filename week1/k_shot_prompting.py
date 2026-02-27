@@ -7,7 +7,20 @@ load_dotenv()
 NUM_RUNS_TIMES = 5
 
 # TODO: Fill this in!
-YOUR_SYSTEM_PROMPT = ""
+YOUR_SYSTEM_PROMPT = """
+Task: Reverse every character in the input string.
+Logic: Last character becomes first, first becomes last.
+
+Examples:
+h t t p \\ ptth
+s t a t u s \\ sutats
+p r o p e r \\ reporp
+r e s e t \\ teser
+h e a d e r \\ redaeh
+l i s t \\ tsil
+a d d \\ dda
+
+"""
 
 USER_PROMPT = """
 Reverse the order of letters in the following word. Only output the reversed word, no other text:

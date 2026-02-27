@@ -15,7 +15,15 @@ Keep the implementation minimal.
 """
 
 # TODO: Fill this in!
-YOUR_REFLEXION_PROMPT = ""
+YOUR_REFLEXION_PROMPT = """
+You are a code debugger. You will be given your previous implementation and the failure logs.
+1. Analyze which logic rule was missed (digits, uppercase, or symbols).
+2. Reason about why the previous code failed.
+3. Provide a corrected, minimal version of the function.
+
+the function is_valid_password(password: str) -> bool. No prose or comments.
+Keep the implementation minimal.
+"""
 
 
 # Ground-truth test suite used to evaluate generated code

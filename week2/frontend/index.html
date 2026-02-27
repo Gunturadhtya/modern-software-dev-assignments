@@ -24,20 +24,28 @@
     <div class="row">
       <label class="row"><input id="save_note" type="checkbox" checked /> Save as note</label>
       <button id="extract">Extract</button>
+      <button id="extract_llm">Extract LLM</button>
+      <button id="list_notes">List Notes</button>
     </div>
 
     <div class="items" id="items"></div>
+    <div class="items" id="notes" style="margin-top:2rem;"></div>
 
     <script>
       const $ = (sel) => document.querySelector(sel);
       const itemsEl = $('#items');
       const btn = $('#extract');
-      btn.addEventListener('click', async () => {
+      const btnLLM = $('#extract_llm');
+      const btnList = $('#list_notes');
+      const notesEl = $('#notes');
+      
+      // Helper function to handle extraction
+      const handleExtraction = async (endpoint) => {
         const text = $('#text').value;
         const save = $('#save_note').checked;
         itemsEl.textContent = 'Extracting...';
         try {
-          const res = await fetch('/action-items/extract', {
+          const res = await fetch(`/action-items${endpoint}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, save_note: save }),
@@ -54,8 +62,8 @@
           itemsEl.querySelectorAll('input[type="checkbox"]').forEach(cb => {
             cb.addEventListener('change', async (e) => {
               const id = e.target.getAttribute('data-id');
-              await fetch(`/action-items/${id}/done`, {
-                method: 'POST',
+              await fetch(`/action-items/${id}`, {
+                method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ done: e.target.checked }),
               });
@@ -64,6 +72,38 @@
         } catch (err) {
           console.error(err);
           itemsEl.textContent = 'Error extracting items';
+        }
+      };
+      
+      // Extract button (heuristic-based)
+      btn.addEventListener('click', async () => {
+        await handleExtraction('/extract');
+      });
+      
+      // Extract LLM button (LLM-powered via Ollama)
+      btnLLM.addEventListener('click', async () => {
+        await handleExtraction('/extract/llm');
+      });
+
+      // List notes button
+      btnList.addEventListener('click', async () => {
+        notesEl.textContent = 'Loading notes...';
+        try {
+          const res = await fetch('/notes');
+          if (!res.ok) throw new Error('Request failed');
+          const data = await res.json();
+          if (!Array.isArray(data) || data.length === 0) {
+            notesEl.innerHTML = '<p class="muted">No notes available.</p>';
+            return;
+          }
+          notesEl.innerHTML = data
+            .map(
+              (n) => `<div class="item"><strong>${n.id}</strong>: ${n.content}</div>`
+            )
+            .join('');
+        } catch (err) {
+          console.error(err);
+          notesEl.textContent = 'Error loading notes';
         }
       });
 
