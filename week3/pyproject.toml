@@ -1,0 +1,25 @@
+[tool.poetry]
+name = "openf1-mcp-server"
+version = "0.1.0"
+description = "MCP server wrapping OpenF1 API for Formula 1 data"
+authors = ["Student <student@example.com>"]
+readme = "README.md"
+packages = [{ include = "server" }]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+mcp = "^1.26.0"
+httpx = "^0.28.0"
+pydantic = "^2.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+pytest-asyncio = "^1.3"
+responses = "^0.26"
+
+[tool.poetry.scripts]
+openf1-mcp = "server.main:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
