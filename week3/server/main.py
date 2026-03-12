@@ -110,19 +110,18 @@ async def main() -> None:
                 logger.exception(f"Unexpected error: {e}")
                 return {"error": f"Unexpected error: {str(e)}"}
 
-        async def get_driver_standings_impl(season: int) -> Dict[str, Any]:
-            """Fetch driver championship standings for a given season."""
+        async def get_driver_standings_impl(season: int = 2026) -> Dict[str, Any]:
+            """Fetch driver championship standings for the latest session."""
             try:
-                logger.info(f"Fetching driver standings for season {season}...")
-                standings = await client.get_driver_standings(season)
+                logger.info("Fetching latest driver standings...")
+                standings_data = await client.get_driver_standings(season)
                 
-                if standings and "points" in standings[0]:
-                    standings = sorted(standings, key=lambda x: x.get("points", 0), reverse=True)
+                drivers = standings_data.get("drivers", [])
                 
                 response = DriverStandingsResponse(
-                    season=season,
-                    drivers=standings,
-                    total_drivers=len(standings),
+                    season=standings_data.get("season", season),
+                    drivers=drivers,
+                    total_drivers=standings_data.get("total_drivers", len(drivers)),
                 )
                 return response.model_dump()
             
