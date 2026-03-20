@@ -5,7 +5,10 @@
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+      };
       # Define libraries specifically needed for Python binary wheels
       project-libs = with pkgs; [
         stdenv.cc.cc
@@ -20,13 +23,14 @@
           micromamba
           poetry
           git
+          claude-code
+          claude-code-router
         ];
+
 
         shellHook = ''
           # 1. Mamba Setup
-          export MAMBA_ROOT_PREFIX=$PWD/.mamba
-          eval "$(micromamba shell hook -s zsh)"
-          alias conda="micromamba"
+          
 
           # 2. nix-ld Integration
           # This appends to your existing NIX_LD_LIBRARY_PATH if it exists
@@ -35,5 +39,6 @@
           echo "--- CS146S (nix-ld mode) ---"
         '';
       };
+
     };
 }

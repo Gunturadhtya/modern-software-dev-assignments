@@ -1,12 +1,13 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Note
-from ..schemas import NoteCreate, NoteRead
+from ..models import ActionItem, Note
+from ..schemas import ActionItemRead, NoteCreate, NoteRead, NoteUpdate
+from ..services.extract import extract_action_items
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -28,11 +29,18 @@ def create_note(payload: NoteCreate, db: Session = Depends(get_db)) -> NoteRead:
 
 @router.get("/search/", response_model=list[NoteRead])
 def search_notes(q: Optional[str] = None, db: Session = Depends(get_db)) -> list[NoteRead]:
+    """Case-insensitive search across title and content."""
     if not q:
         rows = db.execute(select(Note)).scalars().all()
     else:
+        q_lower = q.lower()
         rows = (
-            db.execute(select(Note).where((Note.title.contains(q)) | (Note.content.contains(q))))
+            db.execute(
+                select(Note).where(
+                    (func.lower(Note.title).contains(q_lower))
+                    | (func.lower(Note.content).contains(q_lower))
+                )
+            )
             .scalars()
             .all()
         )
@@ -45,3 +53,44 @@ def get_note(note_id: int, db: Session = Depends(get_db)) -> NoteRead:
     if not note:
         raise HTTPException(status_code=404, detail="Note not found")
     return NoteRead.model_validate(note)
+
+
+@router.put("/{note_id}", response_model=NoteRead)
+def update_note(note_id: int, payload: NoteUpdate, db: Session = Depends(get_db)) -> NoteRead:
+    """Partially update a note's title and/or content."""
+    note = db.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    if payload.title is not None:
+        note.title = payload.title
+    if payload.content is not None:
+        note.content = payload.content
+    db.flush()
+    db.refresh(note)
+    return NoteRead.model_validate(note)
+
+
+@router.delete("/{note_id}", status_code=204)
+def delete_note(note_id: int, db: Session = Depends(get_db)) -> None:
+    """Delete a note by ID."""
+    note = db.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    db.delete(note)
+
+
+@router.post("/{note_id}/extract", response_model=list[ActionItemRead], status_code=201)
+def extract_note_action_items(note_id: int, db: Session = Depends(get_db)) -> list[ActionItemRead]:
+    """Extract action items from a note's content and save them."""
+    note = db.get(Note, note_id)
+    if not note:
+        raise HTTPException(status_code=404, detail="Note not found")
+    descriptions = extract_action_items(note.content)
+    created: list[ActionItemRead] = []
+    for desc in descriptions:
+        item = ActionItem(description=desc, completed=False)
+        db.add(item)
+        db.flush()
+        db.refresh(item)
+        created.append(ActionItemRead.model_validate(item))
+    return created

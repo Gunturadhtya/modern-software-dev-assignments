@@ -156,6 +156,9 @@ class OpenF1Client:
     async def get_driver_standings(self, season: int) -> Dict[str, Any]:
         """
         Fetch driver championship standings for a given season.
+        
+        For a specific year, fetches the last race session of that year and gets standings.
+        For the current year, uses "latest" session key.
 
         Args:
             season: F1 season year (e.g., 2024)
@@ -169,8 +172,48 @@ class OpenF1Client:
         if not isinstance(season, int) or season < 1950:
             raise ValueError("Season must be a valid F1 year (>= 1950)")
         
-        # Get championship standings for the latest session
-        standings = await self._request("GET", "/championship_drivers", params={"session_key": "latest"})
+        # Determine session key based on season
+        session_key = "latest"
+        
+        # For historical seasons, fetch all sessions and get the last one
+        if season < datetime.now().year:
+            logger.info(f"Fetching last race session for season {season}...")
+            try:
+                sessions = await self._request("GET", "/sessions", params={"year": season})
+                
+                if not isinstance(sessions, list) or not sessions:
+                    raise OpenF1APIError(f"No sessions found for season {season}")
+                
+                # Filter for race sessions and sort by date
+                race_sessions = [
+                    s for s in sessions 
+                    if isinstance(s, dict) and s.get("session_type") == "Race"
+                ]
+                
+                if not race_sessions:
+                    raise OpenF1APIError(f"No race sessions found for season {season}")
+                
+                # Sort by date_start and get the last one
+                race_sessions.sort(
+                    key=lambda x: x.get("date_start", ""),
+                    reverse=True
+                )
+                
+                session_key = race_sessions[0].get("session_key")
+                if not session_key:
+                    raise OpenF1APIError(f"No session key found for season {season}")
+                
+                logger.info(f"Using session_key {session_key} for season {season}")
+            
+            except OpenF1APIError:
+                raise
+            except Exception as e:
+                logger.warning(f"Could not fetch specific season session, falling back to latest: {e}")
+                session_key = "latest"
+        
+        # Get championship standings for the session
+        logger.info(f"Fetching driver standings for session_key={session_key}...")
+        standings = await self._request("GET", "/championship_drivers", params={"session_key": session_key})
         
         if not isinstance(standings, list):
             raise OpenF1APIError(f"Unexpected response format: {type(standings)}")
@@ -179,8 +222,12 @@ class OpenF1Client:
             raise OpenF1APIError(f"No driver standings found for season {season}")
         
         # Get driver information for enrichment
-        drivers_info = await self._request("GET", "/drivers", params={})
-        driver_map = {d.get("driver_number"): d for d in drivers_info if isinstance(drivers_info, list) and isinstance(d, dict)}
+        try:
+            drivers_info = await self._request("GET", "/drivers", params={"session_key": session_key})
+            driver_map = {d.get("driver_number"): d for d in drivers_info if isinstance(drivers_info, list) and isinstance(d, dict)}
+        except Exception as e:
+            logger.warning(f"Could not enrich driver info: {e}")
+            driver_map = {}
         
         # Combine standings with driver info
         enriched_standings = []

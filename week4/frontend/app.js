@@ -1,16 +1,52 @@
 async function fetchJSON(url, options) {
   const res = await fetch(url, options);
   if (!res.ok) throw new Error(await res.text());
+  if (res.status === 204) return null;
   return res.json();
 }
 
-async function loadNotes() {
+async function loadNotes(q) {
   const list = document.getElementById('notes');
   list.innerHTML = '';
-  const notes = await fetchJSON('/notes/');
+  const url = q ? `/notes/search/?q=${encodeURIComponent(q)}` : '/notes/';
+  const notes = await fetchJSON(url);
   for (const n of notes) {
     const li = document.createElement('li');
-    li.textContent = `${n.title}: ${n.content}`;
+    li.dataset.id = n.id;
+
+    const text = document.createElement('span');
+    text.textContent = `${n.title}: ${n.content}`;
+    li.appendChild(text);
+
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Edit';
+    editBtn.onclick = async () => {
+      const newTitle = prompt('New title (leave blank to keep):', n.title);
+      const newContent = prompt('New content (leave blank to keep):', n.content);
+      const payload = {};
+      if (newTitle && newTitle !== n.title) payload.title = newTitle;
+      if (newContent && newContent !== n.content) payload.content = newContent;
+      if (Object.keys(payload).length > 0) {
+        await fetchJSON(`/notes/${n.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        loadNotes();
+      }
+    };
+    li.appendChild(editBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = async () => {
+      if (confirm(`Delete note "${n.title}"?`)) {
+        await fetchJSON(`/notes/${n.id}`, { method: 'DELETE' });
+        loadNotes();
+      }
+    };
+    li.appendChild(delBtn);
+
     list.appendChild(li);
   }
 }
@@ -31,6 +67,17 @@ async function loadActions() {
       };
       li.appendChild(btn);
     }
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = async () => {
+      if (confirm(`Delete action item "${a.description}"?`)) {
+        await fetchJSON(`/action-items/${a.id}`, { method: 'DELETE' });
+        loadActions();
+      }
+    };
+    li.appendChild(delBtn);
+
     list.appendChild(li);
   }
 }
@@ -49,6 +96,17 @@ window.addEventListener('DOMContentLoaded', () => {
     loadNotes();
   });
 
+  document.getElementById('search-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = document.getElementById('search-query').value.trim();
+    loadNotes(q || undefined);
+  });
+
+  document.getElementById('search-clear').addEventListener('click', () => {
+    document.getElementById('search-query').value = '';
+    loadNotes();
+  });
+
   document.getElementById('action-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const description = document.getElementById('action-desc').value;
@@ -64,3 +122,4 @@ window.addEventListener('DOMContentLoaded', () => {
   loadNotes();
   loadActions();
 });
+
