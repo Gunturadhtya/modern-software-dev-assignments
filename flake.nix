@@ -1,25 +1,28 @@
 {
-  description = "CS146S Dev Shell (nix-ld optimized)";
+  description = "CS146S Dev Shell (Architect Grade)";
+  
   inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-25.11";
 
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
+
       pkgs = import nixpkgs {
         inherit system;
         config.allowUnfree = true;
       };
-      # Define libraries specifically needed for Python binary wheels
+
       project-libs = with pkgs; [
         stdenv.cc.cc
         zlib
         libz
         openssl
-        # Add libGL or others here if the assignment involves graphics/ML
+        glibc
+        icu
       ];
     in {
       devShells.${system}.default = pkgs.mkShell {
-        buildInputs = with pkgs; [
+        nativeBuildInputs = with pkgs; [
           micromamba
           poetry
           git
@@ -27,18 +30,17 @@
           claude-code-router
         ];
 
-
         shellHook = ''
-          # 1. Mamba Setup
-          
-
-          # 2. nix-ld Integration
-          # This appends to your existing NIX_LD_LIBRARY_PATH if it exists
+          # 1. nix-ld Integration
+          # Use lib.makeLibraryPath for maintainability
           export NIX_LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath project-libs}:''${NIX_LD_LIBRARY_PATH:-}"
           
-          echo "--- CS146S (nix-ld mode) ---"
+          # 2. Mamba/Poetry Shell Safety
+          # Ensure local python tools don't pollute the Nix store paths
+          export PYTHONNOUSERSITE=1
+          
+          echo "--- CS146S (Architect Mode: Stable Dependencies) ---"
         '';
       };
-
     };
 }
