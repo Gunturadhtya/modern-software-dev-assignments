@@ -28,6 +28,7 @@
           git
           claude-code
           claude-code-router
+          gh
         ];
 
         shellHook = ''

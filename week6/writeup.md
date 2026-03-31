@@ -33,16 +33,16 @@ Potential noisy/false-positive notes I chose not to fix in this batch:
 - Sort-related SQL findings on list endpoints that already use SQLAlchemy ORM expressions and do not concatenate raw SQL.
 
 ## Fix #1
-a. File and line(s)
+a. File aid line(s)<br/>
 `backend/app/routers/notes.py` around lines **70-77** (`unsafe_search` endpoint).
 
-b. Rule/category Semgrep flagged
+b. Rule/category Semgrep flagged<br/>
 `python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text` (also related generic SQL injection findings).
 
-c. Brief risk description
+c. Brief risk description<br/>
 The endpoint constructed SQL with `sqlalchemy.text` and interpolated untrusted user input (`q`) directly into the query string. An attacker could inject SQL fragments and alter query behavior.
 
-d. Your change (short code diff or explanation, AI coding tool usage)
+d. Your change (short code diff or explanation, AI coding tool usage) <br/>
 I replaced raw SQL text + f-string interpolation with SQLAlchemy ORM query building.
 
 Before:
@@ -73,20 +73,20 @@ return [NoteRead.model_validate(row) for row in rows]
 
 I implemented the patch using **GitHub Copilot** in VS Code.
 
-e. Why this mitigates the issue
+e. Why this mitigates the issue <br/>
 Using ORM expressions avoids direct string-built SQL and keeps user input as bound parameters/structured expressions, which removes the primary SQL injection vector from this endpoint.
 
 ## Fix #2
-a. File and line(s)
+a. File and line(s) <br/>
 `backend/app/routers/notes.py` around lines **89-124** (`debug_eval` endpoint).
 
-b. Rule/category Semgrep flagged
+b. Rule/category Semgrep flagged <br/>
 `python.lang.security.audit.eval-detected.eval-detected` and `python.fastapi.code.tainted-code-stdlib-fastapi.tainted-code-stdlib-fastapi`.
 
-c. Brief risk description
+c. Brief risk description <br/>
 `eval(expr)` can execute arbitrary Python code supplied by a user. This can lead to remote code execution and complete system compromise.
 
-d. Your change (short code diff or explanation, AI coding tool usage)
+d. Your change (short code diff or explanation, AI coding tool usage) <br/>
 I removed `eval()` and replaced it with a safe arithmetic evaluator.
 
 Before:
@@ -117,20 +117,20 @@ def evaluate(node: ast.AST) -> float:
 
 I implemented the patch using **GitHub Copilot** in VS Code.
 
-e. Why this mitigates the issue
+e. Why this mitigates the issue <br/>
 This blocks arbitrary code execution because user input is no longer interpreted as Python code. Only a tightly allowlisted arithmetic subset is evaluated.
 
 ## Fix #3
-a. File and line(s)
+a. File and line(s) <br/>
 `frontend/app.js` around lines **12-17** inside `loadNotes`.
 
-b. Rule/category Semgrep flagged
+b. Rule/category Semgrep flagged <br/>
 `javascript.browser.security.insecure-document-method.insecure-document-method`.
 
-c. Brief risk description
+c. Brief risk description <br/>
 Rendering user-controlled note title/content with `innerHTML` enables DOM XSS. Malicious content could inject script/HTML into the page.
 
-d. Your change (short code diff or explanation, AI coding tool usage)
+d. Your change (short code diff or explanation, AI coding tool usage) <br/>
 I replaced HTML injection with safe DOM node creation.
 
 Before:
@@ -152,5 +152,5 @@ list.appendChild(li);
 
 I implemented the patch using **GitHub Copilot** in VS Code.
 
-e. Why this mitigates the issue
+e. Why this mitigates the issue <br/>
 `textContent` and text nodes treat input as plain text, not executable HTML/JS, preventing script injection through note data.
