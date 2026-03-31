@@ -44,3 +44,24 @@ class ActionItemPatch(BaseModel):
     completed: bool | None = None
 
 
+class CommentCreate(BaseModel):
+    note_id: int
+    body: str
+
+
+class CommentRead(BaseModel):
+    id: int
+    note_id: int
+    body: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class CommentPatch(BaseModel):
+    note_id: int | None = None
+    body: str | None = None
+
+
